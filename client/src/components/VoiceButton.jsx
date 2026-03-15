@@ -1,210 +1,258 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import speechEngine from '../utils/voice/speechEngine';
-import registrationHandler from '../utils/voice/registrationHandler';
-import loginHandler from '../utils/voice/loginHandler';
-import navigationHandler from '../utils/voice/navigationHandler';
 import languageSupport from '../utils/voice/languageSupport';
+import { detectIntent } from '../utils/voice/groqIntentEngine';
+import { getCommand, UNKNOWN_RESPONSES } from '../utils/voice/farmerCommandMap';
+import voiceFeedback from '../utils/voice/voiceFeedback';
 
 /**
- * VoiceButton Component
- * Floating microphone button for voice assistant
- * - Displays listening state
- * - Shows transcript in real-time
- * - Handles voice feedback text
- * - Routes voice commands to appropriate handlers
+ * VoiceButton — AI-Powered Voice Assistant for GoFarm
+ *
+ * Features:
+ * - Large farmer-friendly mic button
+ * - Groq LLM intent detection (with local fallback)
+ * - Hindi / Marathi / English support
+ * - TTS voice responses
+ * - 3 visual states: idle / listening / processing
  */
-const VoiceButton = ({ navigate, currentPage = 'home' }) => {
-  const [isListening, setIsListening] = useState(false);
+const VoiceButton = ({ navigate }) => {
+  // ── State ───────────────────────────────────────────────────────────────────
+  const [uiState, setUiState] = useState('idle'); // 'idle' | 'listening' | 'processing'
   const [transcript, setTranscript] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
-  const [error, setError] = useState(null);
   const [feedbackText, setFeedbackText] = useState('');
-  const [selectedLanguage, setSelectedLanguage] = useState('en-IN');
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
-  const voiceButtonRef = useRef(null);
-  const languageMenuRef = useRef(null);
+  const [error, setError] = useState(null);
+  const [selectedLang, setSelectedLang] = useState('hi-IN');
+  const [showLangMenu, setShowLangMenu] = useState(false);
 
-  // Initialize speech engine listeners
+  const langMenuRef = useRef(null);
+  const finalTranscriptRef = useRef('');
+
+  const LANGUAGES = [
+    { code: 'hi-IN', label: 'हिं', name: 'हिंदी' },
+    { code: 'mr-IN', label: 'म', name: 'मराठी' },
+    { code: 'en-IN', label: 'EN', name: 'English' },
+  ];
+
+  // ── Speech engine setup ──────────────────────────────────────────────────────
   useEffect(() => {
-    // Define handleVoiceInput inside the effect to avoid circular dependencies
-    const handleVoiceInputLocal = (voiceText) => {
-      try {
-        console.log('[VoiceButton] Processing voice input:', voiceText);
-        console.log('[VoiceButton] Current page:', currentPage);
-        
-        // Check if this is a navigation command
-        const triggerWords = languageSupport.getTriggerWords();
-        const lowerText = voiceText.toLowerCase();
-
-        console.log('[VoiceButton] Trigger words:', triggerWords);
-        console.log('[VoiceButton] Checking if any trigger word matches...');
-
-        if (triggerWords.some(trigger => lowerText.includes(trigger.toLowerCase()))) {
-          console.log('[VoiceButton] Navigation command detected, routing to navigationHandler');
-          setFeedbackText('🗺️ Processing navigation command...');
-          navigationHandler.handleCommand(voiceText);
-        } else if (currentPage === 'registration') {
-          console.log('[VoiceButton] Registration page detected, routing to registrationHandler');
-          setFeedbackText('📝 Processing registration info...');
-          registrationHandler.handleTranscript(voiceText);
-          setFeedbackText('✅ Form field updated!');
-        } else if (currentPage === 'login') {
-          console.log('[VoiceButton] Login page detected, routing to loginHandler');
-          setFeedbackText('🔐 Processing login info...');
-          loginHandler.handleTranscript(voiceText);
-          setFeedbackText('✅ Form field updated!');
-        } else {
-          console.log('[VoiceButton] No specific handler matched, routing to navigationHandler');
-          setFeedbackText('🗺️ Processing navigation command...');
-          navigationHandler.handleCommand(voiceText);
-        }
-
-        // Clear transcript after handling
-        setTimeout(() => {
-          setTranscript('');
-          setFeedbackText('');
-        }, 3000);
-      } catch (err) {
-        console.error('[VoiceButton] Error processing voice input:', err);
-        setFeedbackText('❌ Error processing command');
-        setError('Error processing voice command');
-      }
-    };
-
     const handleTranscript = (data) => {
-      console.log('[VoiceButton] Transcript callback:', { type: data.type, isFinal: data.isFinal, transcript: data.transcript, interim: data.interim });
-      
-      // Show interim results as user is speaking
-      if (data.interim && !data.isFinal) {
-        setInterimTranscript(data.interim);
-        setTranscript('');
+      // ---------- error ----------
+      if (data.type === 'error') {
+        const msg = data.error === 'not-allowed'
+          ? 'Microphone permission denied'
+          : data.error === 'no-speech'
+          ? 'No speech detected. Please try again.'
+          : 'Microphone error. Please try again.';
+        setError(msg);
+        setUiState('idle');
+        return;
       }
-      
-      // When final result arrives
-      if (data.isFinal) {
+
+      // ---------- interim (show while speaking) ----------
+      if (!data.isFinal && data.interim) {
+        setInterimTranscript(data.interim);
+        return;
+      }
+
+      // ---------- end event with no transcript → reset ----------
+      if (data.type === 'end' && !data.transcript) {
+        setUiState('idle');
+        setInterimTranscript('');
+        setFeedbackText('');
+        return;
+      }
+
+      // ---------- final transcript arrived ----------
+      if (data.isFinal && data.transcript) {
+        finalTranscriptRef.current = data.transcript;
         setTranscript(data.transcript);
         setInterimTranscript('');
-        console.log('[VoiceButton] ✅ Final transcript detected:', data.transcript);
-        handleVoiceInputLocal(data.transcript);
-      } else if (!data.interim) {
-        // Just showing the current state
-        setTranscript(data.transcript);
+        processVoiceCommand(data.transcript);
       }
     };
 
     speechEngine.onTranscript(handleTranscript);
-    return () => {
-      // Cleanup listeners
-      speechEngine.recognition.onresult = null;
-      speechEngine.recognition.onerror = null;
-    };
-  }, [currentPage]);
 
-  /**
-   * Start listening
-   */
+    return () => {
+      speechEngine.removeListener();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedLang, navigate]);
+
+  // ── Process command with Groq ────────────────────────────────────────────────
+  const processVoiceCommand = useCallback(async (text) => {
+    if (!text || !text.trim()) return;
+
+    setUiState('processing');
+    setFeedbackText('AI सोच रहा है... / Processing...');
+    voiceFeedback.cancel();
+
+    try {
+      const action = await detectIntent(text);
+      console.log('[VoiceButton] Action detected:', action);
+
+      const command = getCommand(action);
+
+      if (command && action !== 'unknown') {
+        // Get response text in current language
+        const responseText = command.responses[selectedLang] || command.responses['en-IN'];
+        setFeedbackText(`✅ ${responseText}`);
+
+        // Speak the response
+        voiceFeedback.speak(responseText, selectedLang);
+
+        // Navigate after a brief pause for TTS
+        setTimeout(() => {
+          if (navigate) {
+            navigate(command.route);
+          } else {
+            window.location.href = command.route;
+          }
+          setTimeout(() => {
+            setUiState('idle');
+            setFeedbackText('');
+            setTranscript('');
+          }, 1500);
+        }, 1200);
+      } else {
+        // Unknown command
+        const unknownMsg = UNKNOWN_RESPONSES[selectedLang] || UNKNOWN_RESPONSES['en-IN'];
+        setFeedbackText(`❓ ${unknownMsg}`);
+        voiceFeedback.speak(unknownMsg, selectedLang);
+        setTimeout(() => {
+          setUiState('idle');
+          setFeedbackText('');
+          setTranscript('');
+        }, 3000);
+      }
+    } catch (err) {
+      console.error('[VoiceButton] Error processing command:', err);
+      const errorMsg = 'Error processing. Try again.';
+      setFeedbackText(`❌ ${errorMsg}`);
+      voiceFeedback.speak(errorMsg, selectedLang);
+      setUiState('idle');
+      setTimeout(() => setFeedbackText(''), 2500);
+    }
+  }, [selectedLang, navigate]);
+
+  // ── Handlers ──────────────────────────────────────────────────────────────────
   const startListening = () => {
     if (!speechEngine.recognition) {
-      setError('Speech recognition not supported in your browser');
+      setError('Speech recognition not supported in this browser');
       return;
     }
-
     setError(null);
     setTranscript('');
     setInterimTranscript('');
-    setFeedbackText(languageSupport.getMessage('listening'));
-    setIsListening(true);
+    finalTranscriptRef.current = '';
+    setFeedbackText('');
+    setUiState('listening');
 
-    speechEngine.setLanguage(selectedLanguage);
+    speechEngine.setLanguage(selectedLang);
+    languageSupport.setLanguage(selectedLang);
+    voiceFeedback.setLanguage(selectedLang);
     speechEngine.start();
+
+    // Auto-stop after 8 seconds
+    setTimeout(() => {
+      if (speechEngine.isListening) {
+        speechEngine.stop();
+        setUiState(prev => prev === 'listening' ? 'processing' : prev);
+      }
+    }, 8000);
   };
 
-  /**
-   * Stop listening
-   */
   const stopListening = () => {
     speechEngine.stop();
-    setIsListening(false);
-    setFeedbackText(languageSupport.getMessage('listeningComplete'));
-    setTimeout(() => setFeedbackText(''), 1500);
+    setUiState('processing');
   };
 
-  /**
-   * Change language
-   */
-  const changeLanguage = (langCode) => {
-    setSelectedLanguage(langCode);
-    languageSupport.setLanguage(langCode);
-    speechEngine.setLanguage(langCode);
-    setShowLanguageMenu(false);
+  const handleMicClick = () => {
+    if (uiState === 'idle') {
+      startListening();
+    } else if (uiState === 'listening') {
+      stopListening();
+    }
+    // Do nothing while processing
   };
 
-  /**
-   * Toggle language menu
-   */
-  const toggleLanguageMenu = (e) => {
-    e.stopPropagation();
-    setShowLanguageMenu(!showLanguageMenu);
+  const changeLanguage = (code) => {
+    setSelectedLang(code);
+    setShowLangMenu(false);
   };
 
-  // Close language menu when clicking outside
+  // Close lang menu on outside click
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (
-        languageMenuRef.current &&
-        !languageMenuRef.current.contains(e.target) &&
-        voiceButtonRef.current &&
-        !voiceButtonRef.current.contains(e.target)
-      ) {
-        setShowLanguageMenu(false);
+    const handleOutside = (e) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target)) {
+        setShowLangMenu(false);
       }
     };
-
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
+  // ── Computed visualizations ───────────────────────────────────────────────────
+  const currentLangLabel = LANGUAGES.find(l => l.code === selectedLang)?.label || 'HI';
+
+  const getMicStyle = () => {
+    switch (uiState) {
+      case 'listening':
+        return 'bg-red-500 shadow-[0_0_0_8px_rgba(239,68,68,0.2),0_0_0_16px_rgba(239,68,68,0.1)] scale-110';
+      case 'processing':
+        return 'bg-amber-500 shadow-[0_0_0_8px_rgba(245,158,11,0.2)]';
+      default:
+        return 'bg-gradient-to-br from-green-500 to-green-700 shadow-[0_0_0_6px_rgba(34,197,94,0.15)] hover:scale-105 hover:shadow-[0_0_0_10px_rgba(34,197,94,0.2)]';
+    }
+  };
+
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-      {/* Feedback text */}
-      {feedbackText && (
-        <div className="bg-blue-500 text-white px-4 py-2 rounded-lg shadow-lg text-sm animate-pulse">
-          {feedbackText}
+    <div className="fixed bottom-6 right-5 z-[999] flex flex-col items-end gap-3">
+
+      {/* ── Speech bubble (transcript / feedback) ── */}
+      {(transcript || interimTranscript || feedbackText) && (
+        <div className="max-w-[220px] animate-fade-in">
+          <div className="bg-gray-900/95 backdrop-blur-sm text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-2xl border border-white/10">
+            {feedbackText ? (
+              <p className="text-sm font-medium leading-snug">{feedbackText}</p>
+            ) : (
+              <>
+                {transcript && (
+                  <p className="text-sm font-medium leading-snug text-white">{transcript}</p>
+                )}
+                {interimTranscript && !transcript && (
+                  <p className="text-sm italic text-gray-400">{interimTranscript}…</p>
+                )}
+              </>
+            )}
+          </div>
+          {/* Bubble tail */}
+          <div className="w-3 h-3 bg-gray-900/95 ml-auto mr-5 rotate-45 -mt-1.5 border-r border-b border-white/10" />
         </div>
       )}
 
-      {/* Transcript display */}
-      {(transcript || interimTranscript) && (
-        <div className="bg-gray-800 text-white px-4 py-2 rounded-lg shadow-lg max-w-xs text-sm">
-          <p className="font-semibold text-blue-300 text-xs mb-1">Voice Input:</p>
-          {transcript && <p className="text-white">{transcript}</p>}
-          {interimTranscript && !transcript && (
-            <p className="text-gray-400 italic">{interimTranscript}...</p>
-          )}
-        </div>
-      )}
-
-      {/* Error display */}
+      {/* ── Error toast ── */}
       {error && (
-        <div className="bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg text-sm">
-          Error: {error}
+        <div className="bg-red-600 text-white text-xs px-3 py-2 rounded-xl shadow-lg max-w-[200px]">
+          {error}
         </div>
       )}
 
-      {/* Language menu (hidden by default, shown when toggled) */}
-      {showLanguageMenu && (
+      {/* ── Language selector menu ── */}
+      {showLangMenu && (
         <div
-          ref={languageMenuRef}
-          className="bg-white border border-gray-300 rounded-lg shadow-lg p-2 space-y-1 absolute bottom-16 right-0"
+          ref={langMenuRef}
+          className="bg-white border border-gray-100 rounded-2xl shadow-2xl p-2 space-y-1 min-w-[130px]"
         >
-          {languageSupport.getAvailableLanguages().map((lang) => (
+          {LANGUAGES.map(lang => (
             <button
               key={lang.code}
               onClick={() => changeLanguage(lang.code)}
-              className={`w-full text-left px-3 py-2 rounded text-sm transition-colors ${
-                selectedLanguage === lang.code
-                  ? 'bg-blue-500 text-white'
-                  : 'hover:bg-gray-100 text-gray-700'
+              className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                selectedLang === lang.code
+                  ? 'bg-green-500 text-white'
+                  : 'text-gray-700 hover:bg-gray-50'
               }`}
             >
               {lang.name}
@@ -213,75 +261,51 @@ const VoiceButton = ({ navigate, currentPage = 'home' }) => {
         </div>
       )}
 
-      {/* Main voice button container */}
-      <div className="flex gap-2 items-center">
-        {/* Language toggle button */}
+      {/* ── Button row ── */}
+      <div className="flex items-end gap-2">
+
+        {/* Language toggle */}
         <button
-          onClick={toggleLanguageMenu}
-          className="p-3 bg-gray-600 hover:bg-gray-700 text-white rounded-full shadow-lg transition-all duration-200 flex items-center justify-center"
+          onClick={() => setShowLangMenu(v => !v)}
+          className="w-10 h-10 rounded-2xl bg-white shadow-lg border border-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-50 transition-all flex items-center justify-center"
           title="Change language"
         >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+          {currentLangLabel}
+        </button>
+
+        {/* Main mic button */}
+        <div className="flex flex-col items-center gap-1">
+          <button
+            onClick={handleMicClick}
+            disabled={uiState === 'processing'}
+            className={`w-16 h-16 rounded-3xl text-white transition-all duration-300 flex items-center justify-center disabled:opacity-80 disabled:cursor-not-allowed ${getMicStyle()}`}
+            title={uiState === 'idle' ? 'Click to speak' : uiState === 'listening' ? 'Click to stop' : 'Processing...'}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M3 5h12M9 3v7m0 0l-3-3m3 3l3-3m6 0h12m-6 2v7m0 0l-3-3m3 3l3-3"
-            />
-          </svg>
-          <span className="text-xs font-bold ml-1">
-            {selectedLanguage.split('-')[0].toUpperCase()}
-          </span>
-        </button>
+            {uiState === 'processing' ? (
+              /* Spinner */
+              <svg className="w-7 h-7 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+            ) : uiState === 'listening' ? (
+              /* Stop / Waveform */
+              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+            ) : (
+              /* Microphone */
+              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2H3v2a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12v-2h-2Z" />
+              </svg>
+            )}
+          </button>
 
-        {/* Microphone button */}
-        <button
-          ref={voiceButtonRef}
-          onClick={isListening ? stopListening : startListening}
-          className={`relative p-4 rounded-full shadow-lg transition-all duration-200 flex items-center justify-center ${
-            error
-              ? 'bg-red-500 hover:bg-red-600'
-              : isListening
-              ? 'bg-blue-500 hover:bg-blue-600 animate-pulse'
-              : 'bg-gray-600 hover:bg-gray-700'
-          }`}
-          title={isListening ? 'Stop listening' : 'Start listening'}
-        >
-          {error ? (
-            // Error icon
-            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-            </svg>
-          ) : isListening ? (
-            // Stop icon
-            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 6h12v12H6z" />
-            </svg>
-          ) : (
-            // Mic icon
-            <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm0-11c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V4c0-.55.45-1 1-1z" />
-              <path d="M17 16.51c0 .89-.36 1.76-.93 2.38.57.62.93 1.46.93 2.37 0 1.97-1.69 3.58-3.76 3.74v-1.07c1.52-.18 2.68-1.45 2.68-3.09 0-.75-.36-1.44-.95-1.9.59-.44.95-1.14.95-1.85 0-1.38-1.12-2.5-2.5-2.5s-2.5 1.12-2.5 2.5c0 .71.36 1.41.95 1.85-.59.46-.95 1.15-.95 1.9 0 1.64 1.16 2.91 2.68 3.09v1.07c-2.07-.16-3.76-1.77-3.76-3.74 0-.91.36-1.75.93-2.37-.57-.62-.93-1.49-.93-2.38 0-1.97 1.69-3.58 3.76-3.74v1.07c-1.52.18-2.68 1.45-2.68 3.09z" />
-            </svg>
-          )}
-        </button>
-      </div>
-
-      {/* Status indicator */}
-      <div className="text-xs text-gray-600 text-right">
-        {isListening ? (
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
-            Listening...
+          {/* Label under button */}
+          <span className="text-[10px] font-semibold text-gray-500 bg-white/80 px-2 py-0.5 rounded-full">
+            {uiState === 'idle' ? 'बोलें' : uiState === 'listening' ? 'सुन रहा...' : 'सोच रहा...'}
           </span>
-        ) : (
-          <span className="text-gray-500">Click to start</span>
-        )}
+        </div>
       </div>
     </div>
   );

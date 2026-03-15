@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import VoiceAuthHelper from '../../components/VoiceAuthHelper';
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const setAuth = useAuthStore(state => state.setAuth);
-
-  const idFromState = location.state?.customID || '';
+  const { t } = useTranslation();
+  // idFromState is available for future use
+  // const idFromState = location.state?.customID || '';
 
   const [step, setStep] = useState(1);
   const [phone, setPhone] = useState('');
@@ -44,15 +47,15 @@ const Login = () => {
       });
 
       setUserName(response.data.name || '');
-      toast.success('OTP sent successfully!');
+      toast.success(t('auth.loginSuccess'));
       setStep(2);
       setResendTimer(60);
     } catch (err) {
       console.error('Login error:', err);
       if (err.response?.status === 404) {
-        setError('No account found with this phone number. Please register.');
+        setError(t('auth.noAccountFound') || 'No account found with this phone number.');
       } else {
-        setError(err.response?.data?.message || 'Failed to send OTP. Try again.');
+        setError(err.response?.data?.message || t('auth.loginError'));
       }
     } finally {
       setLoading(false);
@@ -64,7 +67,7 @@ const Login = () => {
     setError('');
 
     if (!otp || otp.length !== 6) {
-      setError('Enter the 6-digit OTP');
+      setError(t('auth.enterOtp') || 'Enter the 6-digit OTP');
       return;
     }
 
@@ -74,7 +77,7 @@ const Login = () => {
       const { user, token } = response.data;
 
       setAuth(user, token);
-      toast.success(`Welcome back, ${user.name}!`);
+      toast.success(`${t('common.welcome')}, ${user.name}!`);
 
       if (user.role === 'farmer') {
         navigate('/farmer/dashboard');
@@ -85,7 +88,7 @@ const Login = () => {
       }
     } catch (err) {
       console.error('OTP verify error:', err);
-      setError(err.response?.data?.message || 'Invalid OTP. Please try again.');
+      setError(err.response?.data?.message || t('auth.loginError'));
     } finally {
       setLoading(false);
     }
@@ -117,10 +120,10 @@ const Login = () => {
         {/* Login Card */}
         <div className="bg-white rounded-3xl shadow-card border border-gray-100/60 p-5 sm:p-7">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-800 text-center mb-1">
-            {step === 1 ? 'Welcome Back!' : 'Verify OTP'}
+            {step === 1 ? t('auth.welcomeBack') || 'Welcome Back!' : t('auth.verifyOtp') || 'Verify OTP'}
           </h2>
           <p className="text-gray-400 text-sm text-center mb-6">
-            {step === 1 ? 'Enter your registered phone number' : `Code sent to +91 ${phone}`}
+            {step === 1 ? t('auth.enterPhone') || 'Enter your registered phone number' : `${t('auth.codeSentTo') || 'Code sent to'} +91 ${phone}`}
           </p>
 
           {error && (
@@ -134,7 +137,7 @@ const Login = () => {
           {step === 1 && (
             <form onSubmit={handleGetOTP} className="space-y-5">
               <div>
-                <label className="block text-gray-600 font-semibold mb-2 text-sm">Phone Number</label>
+                <label className="block text-gray-600 font-semibold mb-2 text-sm">{t('auth.phone')}</label>
                 <div className="flex">
                   <span className="inline-flex items-center px-2 sm:px-4 text-xs sm:text-sm font-bold text-gray-600 bg-gray-50 border-2 border-r-0 border-gray-200 rounded-l-2xl">
                     +91
@@ -150,15 +153,22 @@ const Login = () => {
                   />
                 </div>
               </div>
+
+              {/* Voice input helper */}
+              <VoiceAuthHelper
+                mode="login"
+                onPhone={(digits) => setPhone(digits)}
+              />
+
               <button
                 type="submit"
                 className="btn-primary w-full flex items-center justify-center gap-2 text-base"
                 disabled={loading}
               >
                 {loading ? (
-                  <><i className="fas fa-spinner fa-spin"></i> Sending...</>
+                  <><i className="fas fa-spinner fa-spin"></i> {t('common.loading')}</>
                 ) : (
-                  <><i className="fas fa-paper-plane"></i> Get OTP</>
+                  <><i className="fas fa-paper-plane"></i> {t('auth.getOtp') || 'Get OTP'}</>
                 )}
               </button>
             </form>
@@ -174,7 +184,7 @@ const Login = () => {
                 </div>
               )}
               <div>
-                <label className="block text-gray-600 font-semibold mb-2 text-sm">Enter 6-digit OTP</label>
+                <label className="block text-gray-600 font-semibold mb-2 text-sm">{t('auth.enterOtp6') || 'Enter 6-digit OTP'}</label>
                 <input
                   type="text"
                   value={otp}
@@ -191,9 +201,9 @@ const Login = () => {
                 disabled={loading}
               >
                 {loading ? (
-                  <><i className="fas fa-spinner fa-spin"></i> Verifying...</>
+                  <><i className="fas fa-spinner fa-spin"></i> {t('common.loading')}</>
                 ) : (
-                  <><i className="fas fa-check-circle"></i> Verify & Login</>
+                  <><i className="fas fa-check-circle"></i> {t('auth.verifyLogin') || 'Verify & Login'}</>
                 )}
               </button>
 
@@ -207,7 +217,7 @@ const Login = () => {
                     className="text-sm text-green-600 hover:text-green-700 font-semibold"
                     disabled={loading}
                   >
-                    Didn't receive code? <span className="underline">Resend</span>
+                    {t('auth.didntReceive') || "Didn't receive code?"} <span className="underline">{t('auth.resend') || 'Resend'}</span>
                   </button>
                 )}
               </div>
@@ -217,7 +227,7 @@ const Login = () => {
                 onClick={() => { setStep(1); setOtp(''); setError(''); }}
                 className="w-full text-gray-400 hover:text-gray-600 text-sm py-2 font-medium transition-colors"
               >
-                <i className="fas fa-arrow-left mr-1"></i> Change Number
+                <i className="fas fa-arrow-left mr-1"></i> {t('auth.changeNumber') || 'Change Number'}
               </button>
             </form>
           )}
@@ -225,9 +235,9 @@ const Login = () => {
 
         {/* Register Link */}
         <p className="text-center text-gray-500 mt-6 text-sm">
-          Don't have an account?{' '}
+          {t('auth.dontHaveAccount')}{' '}
           <Link to="/register" className="text-green-600 font-bold hover:text-green-700 transition-colors">
-            Register here
+            {t('auth.register')}
           </Link>
         </p>
       </div>

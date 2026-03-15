@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
 import WeatherWidget from '../../components/WeatherWidget';
+import VoiceButton from '../../components/VoiceButton';
 
 const FarmerDashboard = () => {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActive = (path) => location.pathname === path;
 
@@ -18,6 +20,7 @@ const FarmerDashboard = () => {
     { icon: 'fa-wheat-awn', title: 'Yield Prediction', desc: 'AI harvest estimates', link: '/farmer/yield-prediction', color: 'amber' },
     { icon: 'fa-cloud-sun-rain', title: 'Weather', desc: '7-day forecast & alerts', link: '/farmer/weather', color: 'blue' },
     { icon: 'fa-leaf', title: 'Crop Recommendation', desc: 'Get best crop suggestions', link: '/farmer/crop-recommendation', color: 'teal' },
+    { icon: 'fa-right-left', title: t('dashboard.barterExchange') || 'Barter Exchange', desc: t('dashboard.barterExchangeDesc') || 'Exchange items with others', link: '/farmer/exchange', color: 'orange' },
     { icon: 'fa-users', title: 'Find Labour', desc: 'Post & find farm workers', link: '/farmer/find-labour', color: 'purple' },
   ];
 
@@ -33,6 +36,7 @@ const FarmerDashboard = () => {
     blue:    { bg: 'bg-blue-100',    text: 'text-blue-600',    border: '#3b82f6', iconBg: 'bg-blue-50' },
     teal:    { bg: 'bg-teal-100',    text: 'text-teal-600',    border: '#14b8a6', iconBg: 'bg-teal-50' },
     purple:  { bg: 'bg-purple-100',  text: 'text-purple-600',  border: '#a855f7', iconBg: 'bg-purple-50' },
+    orange:  { bg: 'bg-orange-100',  text: 'text-orange-600',  border: '#f97316', iconBg: 'bg-orange-50' },
   };
 
   const getColor = (c) => colorMap[c] || colorMap.green;
@@ -219,6 +223,9 @@ const FarmerDashboard = () => {
           <i className="fas fa-plus text-xl"></i>
         </Link>
       </div>
+
+      {/* ── AI Voice Agent ── */}
+      <VoiceButton navigate={navigate} />
     </div>
   );
 };

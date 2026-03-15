@@ -34,7 +34,7 @@ Guidelines:
 // @access  Public (or Private if auth is needed)
 exports.sendMessage = async (req, res) => {
   try {
-    const { message, conversationHistory = [] } = req.body;
+    const { message, conversationHistory = [], language = 'Hindi', languageCode = 'hi' } = req.body;
 
     if (!message || !message.trim()) {
       return res.status(400).json({
@@ -51,11 +51,20 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    console.log(`🤖 [Chatbot] User message: "${message.substring(0, 80)}..."`);
+    console.log(`🤖 [Chatbot] User message (lang: ${language}): "${message.substring(0, 80)}..."`);
+
+    // Language-aware system prompt
+    const langInstruction = language === 'English'
+      ? 'Always respond in English.'
+      : language === 'Marathi'
+      ? 'हे गोंधळात टाकणारे नाही. तुमचे सर्व उत्तर मराठीत द्या. Always respond ONLY in Marathi (मराठी).'
+      : 'आप एक हिंदी सहायक हैं। आपके सभी उत्तर हिंदी में होने चाहिए। Always respond ONLY in Hindi (हिंदी).';
+
+    const dynamicPrompt = `${SYSTEM_PROMPT}\n\n${langInstruction}`;
 
     // Build messages array with conversation history
     const messages = [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: dynamicPrompt },
       ...conversationHistory.slice(-10).map(msg => ({
         role: msg.type === 'user' ? 'user' : 'assistant',
         content: msg.text

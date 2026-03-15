@@ -56,16 +56,28 @@
     "farmer": "Farmer",
     "retailer": "Retailer",
     "consumer": "Consumer",
-    "loginSuccess": "Login successful!",
+    "loginSuccess": "OTP sent successfully!",
     "registerSuccess": "Registration successful!",
-    "loginError": "Login failed. Please check your credentials.",
+    "loginError": "Login failed. Please try again.",
     "registerError": "Registration failed. Please try again.",
     "forgotPassword": "Forgot Password?",
     "rememberMe": "Remember Me",
     "alreadyHaveAccount": "Already have an account?",
     "dontHaveAccount": "Don't have an account?",
     "signInWith": "Sign in with",
-    "signUpWith": "Sign up with"
+    "signUpWith": "Sign up with",
+    "welcomeBack": "Welcome Back!",
+    "verifyOtp": "Verify OTP",
+    "enterPhone": "Enter your registered phone number",
+    "codeSentTo": "Code sent to",
+    "getOtp": "Get OTP",
+    "enterOtp": "Enter the 6-digit OTP",
+    "enterOtp6": "Enter 6-digit OTP",
+    "verifyLogin": "Verify & Login",
+    "changeNumber": "Change Number",
+    "didntReceive": "Didn't receive code?",
+    "resend": "Resend",
+    "noAccountFound": "No account found with this phone number. Please register."
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -176,7 +188,9 @@
     "cropRecommendation": "Crop Recommendation",
     "bestCropSuggestions": "Get best crop suggestions",
     "findLabour": "Find Labour",
-    "postFindWorkers": "Post & find farm workers"
+    "postFindWorkers": "Post & find farm workers",
+    "barterExchange": "Barter Exchange",
+    "barterExchangeDesc": "Exchange items with others"
   },
   "orders": {
     "orderHistory": "Order History"

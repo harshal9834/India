@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { API_URL } from '../../utils/api';
 import BackButton from '../../components/BackButton';
 const ChatBot = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState([
     { 
       type: 'bot', 
@@ -27,7 +27,7 @@ const ChatBot = () => {
   ];
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -45,11 +45,17 @@ const ChatBot = () => {
     setInputMessage('');
     setIsTyping(true);
     setShowQuickQuestions(false);
+
+    // Determine language for AI response
+    const lang = i18n.language || 'hi';
+    const langLabel = lang.startsWith('hi') ? 'Hindi' : lang.startsWith('mr') ? 'Marathi' : 'English';
     
     try {
       const response = await axios.post(`${API_URL}/chatbot/message`, {
         message: messageText,
-        conversationHistory: messages.slice(-10)
+        conversationHistory: messages.slice(-10),
+        language: langLabel,   // ← tell the AI which language to respond in
+        languageCode: lang,
       });
       
       let botText;
@@ -67,8 +73,7 @@ const ChatBot = () => {
       setMessages(prev => [...prev, botMessage]);
     } catch (error) {
       console.error('Chatbot error:', error);
-      const errorText = error.response?.data?.fallbackResponse || 
-        '🤖 I\'m having trouble connecting right now. Please try again in a moment!';
+      const errorText = error.response?.data?.fallbackResponse || t('chatbot.errorMessage');
       const botMessage = { 
         type: 'bot', 
         text: errorText, 
@@ -77,6 +82,7 @@ const ChatBot = () => {
       setMessages(prev => [...prev, botMessage]);
     } finally {
       setIsTyping(false);
+      setTimeout(scrollToBottom, 100);
     }
   };
 
@@ -113,12 +119,12 @@ const ChatBot = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold flex items-center">
-                🤖 AI Farm Assistant
+                🤖 {t('chatbot.title')}
                 <span className="ml-2 text-xs bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full">SMART</span>
               </h1>
               <p className="text-sm text-green-200 flex items-center">
                 <span className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
-                Online • Ready to help 24/7
+                {t('chatbot.thinking') !== 'Thinking...' ? '🟢 ऑनलाइन • 24/7 सहायता' : 'Online • Ready to help 24/7'}
               </p>
             </div>
           </div>
@@ -220,7 +226,7 @@ const ChatBot = () => {
             <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-semibold text-gray-700 flex items-center">
                 <i className="fas fa-lightbulb text-yellow-500 mr-2"></i>
-                Quick questions to get started:
+                {t('chatbot.quickQuestions')}
               </p>
               <button 
                 onClick={() => setShowQuickQuestions(false)}
@@ -257,7 +263,7 @@ const ChatBot = () => {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-                placeholder="Ask me anything about farming, crops, diseases, weather..."
+                placeholder={t('chatbot.typeMessage')}
                 className="w-full px-4 py-3 bg-transparent focus:outline-none text-gray-700 placeholder-gray-400"
                 disabled={isTyping}
               />

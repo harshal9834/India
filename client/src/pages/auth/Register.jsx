@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
-import locationData from '../../data/locationData.json';
+import VoiceAuthHelper from '../../components/VoiceAuthHelper';
+import locationData from '../../data/indian-cities-and-villages/data.json';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -12,7 +13,7 @@ const Register = () => {
 
   const [formData, setFormData] = useState({
     name: '', phone: '', role: roleFromState,
-    district: '', taluka: '', village: '', pincode: ''
+    stateName: '', district: '', taluka: '', village: '', pincode: ''
   });
 
   const [step, setStep] = useState(1);
@@ -30,30 +31,40 @@ const Register = () => {
     return () => clearInterval(timer);
   }, [resendTimer]);
 
+  const [districts, setDistricts] = useState([]);
   const [talukas, setTalukas] = useState([]);
   const [villages, setVillages] = useState([]);
+
+  const handleStateChange = (e) => {
+    const stateName = e.target.value;
+    setFormData(prev => ({ ...prev, stateName, district: '', taluka: '', village: '' }));
+    const foundState = locationData.find(s => s.state === stateName);
+    setDistricts(foundState ? foundState.districts : []);
+    setTalukas([]);
+    setVillages([]);
+  };
 
   const handleDistrictChange = (e) => {
     const district = e.target.value;
     setFormData(prev => ({ ...prev, district, taluka: '', village: '' }));
-    const found = locationData.districts.find(d => d.name === district);
-    setTalukas(found ? found.talukas : []);
+    const foundDistrict = districts.find(d => d.district === district);
+    setTalukas(foundDistrict ? foundDistrict.subDistricts : []);
     setVillages([]);
   };
 
   const handleTalukaChange = (e) => {
     const taluka = e.target.value;
     setFormData(prev => ({ ...prev, taluka, village: '' }));
-    const found = talukas.find(t => t.name === taluka);
-    setVillages(found ? found.villages : []);
+    const foundTaluka = talukas.find(t => t.subDistrict === taluka);
+    setVillages(foundTaluka ? foundTaluka.villages : []);
   };
 
   const handleSendOTP = async (e) => {
     if (e) e.preventDefault();
     setError('');
 
-    const { name, phone, role, district, taluka, village, pincode } = formData;
-    if (!name || !phone || !role || !district || !taluka || !village || !pincode) {
+    const { name, phone, role, stateName, district, taluka, village, pincode } = formData;
+    if (!name || !phone || !role || !stateName || !district || !taluka || !village || !pincode) {
       setError('Please fill all fields');
       return;
     }
@@ -94,6 +105,7 @@ const Register = () => {
         userData: {
           name: formData.name,
           role: formData.role,
+          state: formData.stateName,
           district: formData.district,
           taluka: formData.taluka,
           village: formData.village,
@@ -211,6 +223,13 @@ const Register = () => {
                 </div>
               </div>
 
+              {/* Voice input helper */}
+              <VoiceAuthHelper
+                mode="register"
+                onName={(val) => setFormData(prev => ({ ...prev, name: val }))}
+                onPhone={(digits) => setFormData(prev => ({ ...prev, phone: digits }))}
+              />
+
               <div>
                 <label className="block text-gray-600 font-semibold mb-1.5 text-sm">I am a</label>
                 <div className="grid grid-cols-2 gap-3">
@@ -233,14 +252,25 @@ const Register = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-gray-600 font-semibold mb-1.5 text-sm">District</label>
-                <select value={formData.district} onChange={handleDistrictChange} className={selectClasses} required>
-                  <option value="">Select District</option>
-                  {locationData.districts.map((d) => (
-                    <option key={d.name} value={d.name}>{d.name}</option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-600 font-semibold mb-1.5 text-sm">State</label>
+                  <select value={formData.stateName} onChange={handleStateChange} className={selectClasses} required>
+                    <option value="">Select</option>
+                    {locationData.map((s) => (
+                      <option key={s.state} value={s.state}>{s.state}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-gray-600 font-semibold mb-1.5 text-sm">District</label>
+                  <select value={formData.district} onChange={handleDistrictChange} className={selectClasses} required disabled={!formData.stateName}>
+                    <option value="">Select</option>
+                    {districts.map((d) => (
+                      <option key={d.district} value={d.district}>{d.district}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -249,7 +279,7 @@ const Register = () => {
                   <select value={formData.taluka} onChange={handleTalukaChange} className={selectClasses} required disabled={!formData.district}>
                     <option value="">Select</option>
                     {talukas.map((t) => (
-                      <option key={t.name} value={t.name}>{t.name}</option>
+                      <option key={t.subDistrict} value={t.subDistrict}>{t.subDistrict}</option>
                     ))}
                   </select>
                 </div>
