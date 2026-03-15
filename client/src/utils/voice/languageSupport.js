@@ -52,6 +52,102 @@ const LANGUAGES = {
       roles: ['शेतकरी', 'retailer', 'ग्राहक'],
     },
   },
+  'pa-IN': {
+    name: 'Punjabi',
+    code: 'pa-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'gu-IN': {
+    name: 'Gujarati',
+    code: 'gu-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'ta-IN': {
+    name: 'Tamil',
+    code: 'ta-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'te-IN': {
+    name: 'Telugu',
+    code: 'te-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'kn-IN': {
+    name: 'Kannada',
+    code: 'kn-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'bn-IN': {
+    name: 'Bengali',
+    code: 'bn-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'ml-IN': {
+    name: 'Malayalam',
+    code: 'ml-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
+  'ur-IN': {
+    name: 'Urdu',
+    code: 'ur-IN',
+    triggerWords: [],
+    messages: {
+      navSuccess: (featureName) => `Opening ${featureName}.`,
+      navFailed: 'Feature not found. Please try again.',
+      listening: 'Listening...',
+      listeningComplete: 'Done listening.',
+      nameKeywords: [], emailKeywords: [], passwordKeywords: [], sectionKeywords: [], roles: [],
+    },
+  },
 };
 
 class LanguageSupport {

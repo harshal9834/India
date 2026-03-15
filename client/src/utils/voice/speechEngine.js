@@ -146,6 +146,49 @@ class SpeechEngine {
   }
 
   /**
+   * Helper to find a female voice for a specific language
+   */
+  _getFemaleVoice(lang) {
+    if (!this.supported) return null;
+    
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+
+    const langCode = lang.substring(0, 2).toLowerCase(); // e.g. 'mr', 'en', 'hi'
+
+    // 1. Exact match with female in name/URI
+    let femaleVoice = voices.find(v => 
+      v.lang.toLowerCase().startsWith(langCode) && 
+      (v.name.toLowerCase().includes('female') || v.voiceURI.toLowerCase().includes('female'))
+    );
+
+    // 2. Known female voices
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => 
+        v.lang.toLowerCase().startsWith(langCode) && 
+        (v.name.includes('Zira') || v.name.includes('Aarti') || v.name.includes('Swara') || v.name.includes('Google हिन्दी'))
+      );
+    }
+
+    // 3. Fallback to ANY voice matching the exact language tag (e.g., 'mr-IN')
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase());
+    }
+
+    // 4. Fallback to ANY voice matching just the 2-letter language code (e.g., 'mr')
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.lang.toLowerCase().startsWith(langCode));
+    }
+    
+    // 5. Ultimate Fallback: Just return a default Hindi or English female voice if the browser has literally NOTHING for that language
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.name.includes('Aarti') || v.name.includes('Zira') || v.name.toLowerCase().includes('female'));
+    }
+
+    return femaleVoice || voices[0]; // If everything fails, just return the first voice so it at least SPEAKS
+  }
+
+  /**
    * Text-to-Speech
    */
   speak(text, lang = 'hi-IN') {
@@ -153,8 +196,19 @@ class SpeechEngine {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
+    
+    // Find and set a female voice
+    const voice = this._getFemaleVoice(lang);
+    if (voice) {
+      utter.voice = voice;
+    }
+
     utter.rate = 0.9;
-    utter.pitch = 1;
+    
+    // Pitch up if not explicitly female
+    const isExplicitlyFemale = voice && (voice.name.toLowerCase().includes('female') || voice.name.includes('Zira') || voice.name.includes('Aarti') || voice.name.includes('Swara'));
+    utter.pitch = isExplicitlyFemale ? 1.0 : 1.2;
+    
     utter.volume = 1;
     window.speechSynthesis.speak(utter);
     return utter;

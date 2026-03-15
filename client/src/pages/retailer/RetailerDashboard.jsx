@@ -22,26 +22,7 @@ const RetailerDashboard = () => {
   const getColor = (c) => colorMap[c] || colorMap.green;
 
   return (
-    <div className="pb-24 min-h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-amber-100/50 shadow-sm">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-3">
-            <BackButton />
-            <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-amber-600 rounded-xl flex items-center justify-center shadow-md">
-              <i className="fas fa-store text-white text-lg"></i>
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-gray-800">
-                <span className="text-green-700">Retailer</span>{' '}
-                <span className="text-amber-500">Dashboard</span>
-              </h1>
-              <p className="text-xs text-gray-400 font-medium">Manage your retail business</p>
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <div className="min-h-screen">
       {/* Main Content */}
       <div className="container mx-auto px-4 py-6">
         <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-stagger">
@@ -69,30 +50,7 @@ const RetailerDashboard = () => {
         </div>
       </div>
 
-      {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-gray-100 z-50 shadow-nav">
-        <div className="flex justify-around py-2 pb-3 max-w-lg mx-auto">
-          <Link
-            to="/retailer/dashboard"
-            className={`flex flex-col items-center gap-1 py-1 px-3 transition-all ${isActive('/retailer/dashboard') ? 'text-amber-600' : 'text-gray-400 hover:text-amber-600'}`}
-          >
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${isActive('/retailer/dashboard') ? 'bg-amber-100 scale-105' : 'hover:bg-gray-50'}`}>
-              <i className="fas fa-home text-xl"></i>
-            </div>
-            <span className="text-[10px] font-bold">Home</span>
-          </Link>
 
-          <Link
-            to="/profile"
-            className={`flex flex-col items-center gap-1 py-1 px-3 transition-all ${isActive('/profile') ? 'text-amber-600' : 'text-gray-400 hover:text-amber-600'}`}
-          >
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${isActive('/profile') ? 'bg-amber-100 scale-105' : 'hover:bg-gray-50'}`}>
-              <i className="fas fa-user text-xl"></i>
-            </div>
-            <span className="text-[10px] font-bold">Account</span>
-          </Link>
-        </div>
-      </nav>
     </div>
   );
 };

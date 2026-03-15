@@ -43,6 +43,49 @@ class VoiceFeedback {
   }
 
   /**
+   * Helper to find a female voice for a specific language
+   */
+  _getFemaleVoice(lang) {
+    if (!this.isSupported) return null;
+    
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+
+    const langCode = lang.substring(0, 2).toLowerCase(); // e.g. 'mr', 'en', 'hi'
+
+    // 1. Try to find a voice matching the exact language with "female" in name/uri
+    let femaleVoice = voices.find(v => 
+      v.lang.toLowerCase().startsWith(langCode) && 
+      (v.name.toLowerCase().includes('female') || v.voiceURI.toLowerCase().includes('female'))
+    );
+
+    // 2. Try to find Microsoft / Google specific known female voices for the language
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => 
+        v.lang.toLowerCase().startsWith(langCode) && 
+        (v.name.includes('Zira') || v.name.includes('Aarti') || v.name.includes('Swara') || v.name.includes('Google हिन्दी')) // Known female voices
+      );
+    }
+
+    // 3. Fallback to ANY voice matching the exact language tag (e.g., 'mr-IN')
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase());
+    }
+
+    // 4. Fallback to ANY voice matching just the 2-letter language code (e.g., 'mr')
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.lang.toLowerCase().startsWith(langCode));
+    }
+    
+    // 5. Ultimate Fallback: Just return a default Hindi or English female voice if the browser has literally NOTHING for that language
+    if (!femaleVoice) {
+      femaleVoice = voices.find(v => v.name.includes('Aarti') || v.name.includes('Zira') || v.name.toLowerCase().includes('female'));
+    }
+
+    return femaleVoice || voices[0];
+  }
+
+  /**
    * Speak any text in any language
    * @param {string} text - Text to speak
    * @param {string} lang - Language code
@@ -57,8 +100,19 @@ class VoiceFeedback {
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language;
+    
+    // Find and set a female voice
+    const voice = this._getFemaleVoice(language);
+    if (voice) {
+      utterance.voice = voice;
+    }
+
     utterance.rate = 0.9;  // Slightly slower – easier for farmers
-    utterance.pitch = 1.0;
+    
+    // If we couldn't explicitly find a "female" voice by name, pitch it up slightly to feminize
+    const isExplicitlyFemale = voice && (voice.name.toLowerCase().includes('female') || voice.name.includes('Zira') || voice.name.includes('Aarti') || voice.name.includes('Swara'));
+    utterance.pitch = isExplicitlyFemale ? 1.0 : 1.2; 
+    
     utterance.volume = 1.0;
 
     utterance.onstart = () => { this.isSpeaking = true; };
@@ -81,6 +135,14 @@ class VoiceFeedback {
     const messages = {
       'hi-IN': 'बोलिए',
       'mr-IN': 'बोला',
+      'pa-IN': 'ਬੋਲੋ',
+      'gu-IN': 'બોલો',
+      'ta-IN': 'பேசுங்கள்',
+      'te-IN': 'మాట్లాడండి',
+      'kn-IN': 'ಮಾತನಾಡಿ',
+      'bn-IN': 'বলুন',
+      'ml-IN': 'സംസാരിക്കുക',
+      'ur-IN': 'بولیے',
       'en-IN': 'Listening',
     };
     this.speak(messages[language] || messages['en-IN'], language);

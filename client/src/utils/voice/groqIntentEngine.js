@@ -32,7 +32,7 @@ export const ACTION_KEYWORDS = {
 };
 
 const SYSTEM_PROMPT = `You are an AI assistant for GoFarm, an Indian farming platform.
-Understand farmer commands in Hindi, Marathi, or English and return ONLY one action keyword.
+Understand farmer commands in any Indian language (Hindi, Marathi, Punjabi, Gujarati, Tamil, Telugu, Kannada, Bengali, Malayalam, Urdu, English) and return ONLY one action keyword.
 
 Actions: open_weather, open_market, open_disease, open_products, open_exchange, open_labour, open_chatbot, open_crop_recommendation, open_yield_prediction, open_schemes, open_retailers, unknown
 
@@ -92,19 +92,19 @@ const LOCAL_PATTERNS = {
   ],
   [ACTION_KEYWORDS.OPEN_CHATBOT]: [
     // Hindi
-    'मदद', 'सहायता', 'पूछना', 'बताओ', 'सवाल',
+    'मदद', 'सहायता', 'पूछना', 'बताओ', 'सवाल', 'चैट बॉट',
     // Marathi
-    'मदत', 'सांगा', 'विचारणे',
+    'मदत', 'सांगा', 'विचारणे', 'चॅट बॉट',
     // English
-    'help', 'chatbot', 'assistant', 'ai', 'chat', 'bot', 'question', 'ask',
+    'help', 'chatbot', 'assistant', 'ai', 'chat', 'bot', 'question', 'ask', 'chat bot',
   ],
   [ACTION_KEYWORDS.OPEN_CROP_RECOMMENDATION]: [
     // Hindi
-    'कौन सी फसल', 'कौनसी फसल', 'फसल चुनें', 'कौन सा', 'सुझाव', 'सलाह',
+    'कौन सी फसल', 'कौनसी फसल', 'फसल चुनें', 'कौन सा', 'सुझाव', 'सलाह', 'फसल सिफारिश',
     // Marathi
-    'कोणती पिके', 'कोणते पिक', 'पिके सुचवा',
+    'कोणती पिके', 'कोणते पिक', 'पिके सुचवा', 'पीक शिफारस',
     // English
-    'recommend', 'which crop', 'suggest crop', 'best crop', 'what to grow',
+    'recommend', 'which crop', 'suggest crop', 'best crop', 'what to grow', 'crop recommendation',
   ],
   [ACTION_KEYWORDS.OPEN_YIELD_PREDICTION]: [
     // Hindi
@@ -224,4 +224,5 @@ export async function detectIntent(speechText) {
   return ACTION_KEYWORDS.UNKNOWN;
 }
 
-export default { detectIntent, ACTION_KEYWORDS };
+const engineControls = { detectIntent, ACTION_KEYWORDS };
+export default engineControls;

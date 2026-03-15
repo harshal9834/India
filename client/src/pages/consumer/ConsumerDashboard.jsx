@@ -36,53 +36,7 @@ const ConsumerDashboard = () => {
   );
 
   return (
-    <div className="pb-24 min-h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-blue-100/50 shadow-sm">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center shadow-md">
-                <i className="fas fa-shopping-bag text-white text-lg"></i>
-              </div>
-              <h1 className="text-2xl font-extrabold">
-                <span className="text-green-700">{t('consumerDashboard.farm')}</span>
-                <span className="text-amber-500">{t('consumerDashboard.shop')}</span>
-              </h1>
-            </div>
-
-            <div className="relative flex-1 max-w-md mx-4 hidden sm:block">
-              <i className="fas fa-search absolute left-3.5 top-3 text-gray-400 text-sm"></i>
-              <input
-                type="text"
-                placeholder={t('consumerDashboard.searchPlaceholder')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2.5 w-full rounded-2xl bg-gray-50 border border-gray-200 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
-              />
-            </div>
-
-            <Link to="/profile" className="w-10 h-10 bg-gradient-to-br from-amber-400 to-amber-500 rounded-xl flex items-center justify-center shadow-md hover:shadow-lg transition-all">
-              <i className="fas fa-user text-white text-sm"></i>
-            </Link>
-          </div>
-
-          {/* Mobile Search */}
-          <div className="mt-3 sm:hidden">
-            <div className="relative">
-              <i className="fas fa-search absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
-              <input
-                type="text"
-                placeholder={t('consumerDashboard.searchPlaceholder')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-3 w-full rounded-2xl bg-gray-50 border border-gray-200 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
-              />
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <div className="min-h-screen">
       {/* Promotional Banner */}
       <div className="container mx-auto px-4 mt-5 animate-fade-in">
         <div className="bg-gradient-to-r from-amber-50 to-amber-100/50 rounded-3xl p-5 border border-amber-200/50 flex items-center gap-4 mb-6">
@@ -158,33 +112,8 @@ const ConsumerDashboard = () => {
         )}
       </main>
 
-      {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-gray-100 z-50 shadow-nav">
-        <div className="flex justify-around py-2 pb-3 max-w-lg mx-auto">
-          <Link
-            to="/consumer/dashboard"
-            className={`flex flex-col items-center gap-1 py-1 px-3 transition-all ${isActive('/consumer/dashboard') ? 'text-blue-600' : 'text-gray-400 hover:text-blue-600'}`}
-          >
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${isActive('/consumer/dashboard') ? 'bg-blue-100 scale-105' : 'hover:bg-gray-50'}`}>
-              <i className="fas fa-home text-xl"></i>
-            </div>
-            <span className="text-[10px] font-bold">{t('consumerDashboard.home')}</span>
-          </Link>
-
-          <Link
-            to="/profile"
-            className={`flex flex-col items-center gap-1 py-1 px-3 transition-all ${isActive('/profile') ? 'text-blue-600' : 'text-gray-400 hover:text-blue-600'}`}
-          >
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${isActive('/profile') ? 'bg-blue-100 scale-105' : 'hover:bg-gray-50'}`}>
-              <i className="fas fa-user text-xl"></i>
-            </div>
-            <span className="text-[10px] font-bold">{t('consumerDashboard.account')}</span>
-          </Link>
-        </div>
-      </nav>
-
       {/* Floating Action Button */}
-      <div className="fixed right-5 bottom-24 z-50">
+      <div className="fixed right-5 bottom-8 z-50">
         <Link
           to="/cart"
           className="bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95"

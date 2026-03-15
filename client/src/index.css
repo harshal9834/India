@@ -396,3 +396,43 @@ input[type="range"]::-moz-range-thumb {
     @apply py-4 text-base;
   }
 }
+
+/* ===== GOOGLE TRANSLATE PREMIUM STYLING ("BANNER CRUSHER") ===== */
+/* Prevent Google from shifting the top of the page */
+html { top: 0 !important; }
+body { top: 0 !important; position: static !important; }
+
+/* Hide the actual banner frame and background iframe */
+.skiptranslate iframe,
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+.goog-te-gadget-simple {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Hide the 'Original Text' tooltip when hovering over translated text */
+#goog-gt-tt, 
+.goog-te-balloon-frame,
+#goog-gt-m {
+  display: none !important;
+}
+
+/* Remove the blue/yellow highlight on translated words */
+.goog-text-highlight {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Hide gadget completely and its images */
+.goog-te-gadget,
+.goog-te-gadget img {
+  display: none !important;
+  font-size: 0px;
+}
+
+/* Hide the floating Google Translate mobile icon */
+.VIpgJd-Zvi9od-aZ2wEe-wOHMyf,
+.VIpgJd-Zvi9od-aZ2wEe-wOHMyf-ti6hGc {
+  display: none !important;
+}

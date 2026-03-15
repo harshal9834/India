@@ -1,7 +1,9 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { SocketProvider } from './context/SocketContext';
 import { Toaster } from 'react-hot-toast';
+import VoiceButton from './components/VoiceButton';
+import Navbar from './components/Navbar';
 import './i18n'; // Initialize i18n
 
 // Auth Pages
@@ -117,7 +119,7 @@ function App() {
 
         {/* Global Page Layout */}
         <div className="flex flex-col min-h-screen relative overflow-x-hidden">
-
+          <Navbar />
           {/* ── Page content – z-10 keeps it above all decoratives ── */}
           <div className="flex-grow z-10 pb-32">
             <Routes>
@@ -440,6 +442,9 @@ function App() {
 
 
         </div>
+        
+        {/* Global Voice Assistant */}
+        <VoiceButton navigate={useNavigate()} />
       </div>
     </SocketProvider>
   );

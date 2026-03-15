@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import BackButton from '../../components/BackButton';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../../utils/api';
 
+
 const MarketIntelligencePage = () => {
+    const navigate = useNavigate();
     const [crop, setCrop] = useState('');
     const [state, setState] = useState('');
     const [district, setDistrict] = useState('');
@@ -463,6 +466,8 @@ const MarketIntelligencePage = () => {
                     </div>
                 )}
             </div>
+            
+            {/* ── AI Voice Agent ── */}
         </div>
     );
 };

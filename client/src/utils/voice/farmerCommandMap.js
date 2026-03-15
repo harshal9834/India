@@ -110,6 +110,14 @@ export const COMMAND_MAP = {
 export const UNKNOWN_RESPONSES = {
   'hi-IN': 'मुझे समझ नहीं आया, कृपया फिर से बोलें',
   'mr-IN': 'मला समजले नाही, कृपया पुन्हा बोला',
+  'pa-IN': 'ਮੈਨੂੰ ਸਮਝ ਨਹੀਂ ਆਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+  'gu-IN': 'મને સમજાયું નહીં. કૃપા કરીને ફરી બોલો.',
+  'ta-IN': 'எனக்கு புரியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.',
+  'te-IN': 'నాకు అర్థం కాలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+  'kn-IN': 'ನನಗೆ ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'bn-IN': 'আমি বুঝতে পারিনি। আবার বলুন।',
+  'ml-IN': 'എനിക്ക് മനസ്സിലായില്ല. ദയവായി വീണ്ടും പറയുക.',
+  'ur-IN': 'مجھے سمجھ نہیں آیا۔ براہ کرم دوبارہ کوشش کریں۔',
   'en-IN': 'I couldn\'t understand. Please try again.',
 };
 
@@ -134,4 +142,5 @@ export function getResponse(actionKey, lang = 'en-IN') {
   return command.responses[lang] || command.responses['en-IN'];
 }
 
-export default { COMMAND_MAP, getCommand, getResponse, UNKNOWN_RESPONSES };
+const commandMapModule = { COMMAND_MAP, getCommand, getResponse, UNKNOWN_RESPONSES };
+export default commandMapModule;

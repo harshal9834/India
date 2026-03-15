@@ -2,8 +2,12 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { API_URL } from '../../utils/api';
+import { useNavigate } from 'react-router-dom';
 import BackButton from '../../components/BackButton';
+
+
 const ChatBot = () => {
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState([
     { 
@@ -324,10 +328,9 @@ const ChatBot = () => {
           animation: fade-in 0.3s ease-out forwards;
         }
         
-        .animate-slide-up {
-          animation: slide-up 0.4s ease-out forwards;
-        }
       `}</style>
+      
+      {/* ── AI Voice Agent ── */}
     </div>
   );
 };

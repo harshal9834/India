@@ -114,7 +114,7 @@ const VoiceAuthHelper = ({ onName, onPhone, mode = 'login' }) => {
 
       {/* Feedback hint */}
       {hint && (
-        <div className="text-xs bg-green-50 border border-green-200 text-green-800 rounded-xl px-3 py-2 animate-fade-in">
+        <div className="text-xs bg-green-50 border border-green-200 text-green-800 rounded-xl px-3 py-2 animate-fade-in notranslate" translate="no">
           {hint}
         </div>
       )}

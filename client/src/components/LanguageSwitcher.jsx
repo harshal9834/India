@@ -1,18 +1,37 @@
 import { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 
 const LANGUAGES = [
   { code: 'en', name: 'English', short: 'EN', flag: '🇬🇧' },
   { code: 'hi', name: 'हिंदी', short: 'HI', flag: '🇮🇳' },
   { code: 'mr', name: 'मराठी', short: 'MR', flag: '🇮🇳' },
+  { code: 'pa', name: 'ਪੰਜਾਬੀ', short: 'PA', flag: '🇮🇳' },
+  { code: 'gu', name: 'ગુજરાતી', short: 'GU', flag: '🇮🇳' },
+  { code: 'ta', name: 'தமிழ்', short: 'TA', flag: '🇮🇳' },
+  { code: 'te', name: 'తెలుగు', short: 'TE', flag: '🇮🇳' },
 ];
 
 const LanguageSwitcher = ({ className = '' }) => {
-  const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  const current = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
+  const getCookie = (name) => {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+  };
+
+  const getActiveLanguage = () => {
+    const cookie = getCookie('googtrans');
+    if (cookie) {
+      const parts = cookie.split('/');
+      if (parts.length > 2) return parts[2];
+    }
+    return 'en';
+  };
+
+  const currentLangCode = getActiveLanguage();
+  const current = LANGUAGES.find(l => l.code === currentLangCode) || LANGUAGES[0];
 
   // Close on outside click
   useEffect(() => {
@@ -22,8 +41,13 @@ const LanguageSwitcher = ({ className = '' }) => {
   }, []);
 
   const change = (code) => {
-    i18n.changeLanguage(code);
-    setOpen(false);
+    if (code === 'en') {
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=" + window.location.hostname;
+    } else {
+      document.cookie = `googtrans=/en/${code}; path=/`;
+    }
+    window.location.reload();
   };
 
   return (
@@ -84,7 +108,7 @@ const LanguageSwitcher = ({ className = '' }) => {
           }}
         >
           {LANGUAGES.map(lang => {
-            const active = lang.code === i18n.language;
+            const active = lang.code === currentLangCode;
             return (
               <li key={lang.code} role="option" aria-selected={active}>
                 <button

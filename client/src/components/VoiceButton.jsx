@@ -31,6 +31,14 @@ const VoiceButton = ({ navigate }) => {
   const LANGUAGES = [
     { code: 'hi-IN', label: 'हिं', name: 'हिंदी' },
     { code: 'mr-IN', label: 'म', name: 'मराठी' },
+    { code: 'pa-IN', label: 'ਪੰ', name: 'ਪੰਜਾਬੀ' },
+    { code: 'gu-IN', label: 'ગુ', name: 'ગુજરાતી' },
+    { code: 'ta-IN', label: 'த', name: 'தமிழ்' },
+    { code: 'te-IN', label: 'తె', name: 'తెలుగు' },
+    { code: 'kn-IN', label: 'ಕ', name: 'ಕನ್ನಡ' },
+    { code: 'bn-IN', label: 'বা', name: 'বাংলা' },
+    { code: 'ml-IN', label: 'മ', name: 'മലയാളം' },
+    { code: 'ur-IN', label: 'ار', name: 'اردو' },
     { code: 'en-IN', label: 'EN', name: 'English' },
   ];
 
@@ -208,11 +216,12 @@ const VoiceButton = ({ navigate }) => {
   };
 
   return (
-    <div className="fixed bottom-6 right-5 z-[999] flex flex-col items-end gap-3">
+    <div className="fixed bottom-6 right-5 z-[999] flex flex-col items-end gap-3 notranslate" translate="no">
+
 
       {/* ── Speech bubble (transcript / feedback) ── */}
       {(transcript || interimTranscript || feedbackText) && (
-        <div className="max-w-[220px] animate-fade-in">
+        <div className="max-w-[220px] animate-fade-in notranslate" translate="no">
           <div className="bg-gray-900/95 backdrop-blur-sm text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-2xl border border-white/10">
             {feedbackText ? (
               <p className="text-sm font-medium leading-snug">{feedbackText}</p>
